@@ -295,35 +295,7 @@
                 </div>
             </div>
         </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     <script>
 
@@ -334,7 +306,7 @@
     let currentDataset = null;
     let currentChartType = 'line';
 
-    // Function for the auto populating scroll list ---
+    // Function for the auto populating scroll list
     function renderRows(data) {
         const tableBody = document.getElementById("scrollBody");
         tableBody.innerHTML = "";
@@ -489,7 +461,7 @@
             myChart.destroy();
         }
 
-        // Map the Sequelize response to flatten the nested Unit and Facility data
+        // map selected fields for charts 
         const records = currentDataset.records.map(rec => {
             const facName = rec.Unit?.Facility?.facility_name || 'Unknown';
             const unitId = rec.Unit?.epa_unit_id || 'Unknown';
@@ -623,14 +595,13 @@
         });
     }
 
-    // 2. Render bar chart functionality -------------------------------
-
-    // can compare states, fuels, facilities, units, or control technologies
+    // Render bar chart functionality -------------------------------
    function renderBarChart(records) {
         const ctx = document.getElementById('datasetChart').getContext('2d');
         const activeGroupField = document.getElementById('barGroupSelect')?.value || 'state';
         const metric = document.getElementById('barMetricSelect')?.value || 'co2_mass';
 
+        // Define metric labels and axis titles
         const metricMeta = {
             co2_mass:   { label: 'Total CO2 Emissions (tons)', axis: 'CO2 Emissions (tons)' },
             gross_load: { label: 'Total Gross Load (MWh)', axis: 'Gross Load (MWh)' },
@@ -640,6 +611,7 @@
         };
         const activeMeta = metricMeta[metric] || metricMeta.co2_mass;
 
+        // Group records by the selected field and aggregate the chosen metric
         const grouped = {};
         records.forEach(r => {
             const key = r[activeGroupField] || 'Unknown';
@@ -650,6 +622,7 @@
             if (r.gross_load != null) grouped[key].load += Number(r.gross_load) || 0;
         });
 
+        // prepare data for chart
         const entries = Object.entries(grouped)
             .map(([key, g]) => {
                 let val = null;
@@ -692,7 +665,7 @@
 
 
 
-    // 3. Histogram (Distribution of CO2 Emissions)
+    // Histogram -----------------------------------------------------------
     function renderHistogram(records) {
         const ctx = document.getElementById('datasetChart').getContext('2d');
         const values = records.map(r => Number(r.co2_mass)).filter(v => !isNaN(v) && v > 0);
@@ -744,7 +717,7 @@
         });
     }
 
-    // 4. Box Plot (Distributions across key metrics)
+    // Box Plot -----------------------------------------------------------
     function renderBoxPlot(records) {
         const ctx = document.getElementById('datasetChart').getContext('2d');
         const co2Values = records.map(r => Number(r.co2_mass)).filter(v => !isNaN(v));
@@ -772,7 +745,7 @@
         });
     }
 
-    // 5. Scatter Plot (Gross Load vs CO2 Emissions)
+    // Scatter Plot (Gross Load vs CO2 Emissions)
     function renderScatterPlot(records) {
         const ctx = document.getElementById('datasetChart').getContext('2d');
         const scatterData = records
@@ -803,7 +776,7 @@
         });
     }
 
-    // Pearson Correlation Helper for Heat Map
+    // Pearson Correlation Helper for Heat Map -----------------------------------------------------------
     function calculatePearsonCorrelation(xArr, yArr) {
         const n = xArr.length;
         if (n === 0) return 0;
@@ -824,7 +797,7 @@
         return denominator === 0 ? 0 : num / denominator;
     }
 
-    // 6. Correlation Heat Map
+    // Correlation Heat Map -------------------------------------------------------
     function renderHeatMap(records) {
         const ctx = document.getElementById('datasetChart').getContext('2d');
         const candidateFields = ['co2_mass', 'gross_load', 'heat_input', 'so2_mass', 'nox_mass'];
@@ -834,6 +807,7 @@
 
         const matrixData = [];
 
+        // Calculate Pearson correlation for each pair of active fields
         for (let i = 0; i < activeFields.length; i++) {
             for (let j = 0; j < activeFields.length; j++) {
                 const fieldX = activeFields[i];
@@ -907,6 +881,7 @@
     }
     let lastStateMapRows = [];
 
+    // State Map Rendering -----------------------------------------------------------
     function renderStateMap() {
         const mapDiv = document.getElementById('stateMapContainer');
         if (!mapDiv || !currentDataset || !currentDataset.records) return;
@@ -921,7 +896,7 @@
         };
         const activeMeta = metricLabels[metric] || metricLabels.co2_mass;
 
-        // Aggregate records by 2-letter state code
+        // aggregate data by state
         const byState = {};
         currentDataset.records.forEach(rec => {
             const st = rec.Unit?.Facility?.state;
@@ -950,6 +925,7 @@
             return;
         }
 
+        // Prepare data for Plotly choropleth map
         const zValues = [];
         const customHoverText = [];
         lastStateMapRows = [];
@@ -1060,6 +1036,7 @@
         });
     }
 
+    // Download CSV of state data for current dataset ------------------------------
     function downloadStateMapCSV() {
         if (!lastStateMapRows.length) return;
         const keys = Object.keys(lastStateMapRows[0]);
@@ -1075,6 +1052,7 @@
     }
     let rankingOrder = 'desc';
 
+    // render rankings based on selected entity and metric ------------------------------
     function renderRankings() {
         const container = document.getElementById('rankingList');
         if (!container || !currentDataset || !currentDataset.records) return;
@@ -1091,7 +1069,7 @@
         };
         const unitLabel = metricUnits[metric] || '';
 
-        // Aggregate records by selected entity (Facility, Unit, or State)
+        // Aggregate records by selected field and sum of the chosen metric
         const grouped = {};
         currentDataset.records.forEach(rec => {
             const facName = rec.Unit?.Facility?.facility_name || 'Unknown';
@@ -1151,6 +1129,7 @@
     let compareChartType = 'line';
     let lastCompareSummary = [];
 
+    // Render the list of datasets available for comparison ------------------------------
     function renderCompareRows(data) {
         const list = document.getElementById("compareScrollBody");
         if (!list) return;
@@ -1176,6 +1155,7 @@
         });
     }
 
+    // Select a dataset for comparison and fetch its records ------------------------------
     async function selectCompareDataset(dataset) {
         compareDatasetName = dataset.name;
         try {
@@ -1189,6 +1169,7 @@
         }
     }
 
+    // Flatten records to include facility and unit details for comparison charts ----------------------
     function flattenRecords(rawRecords) {
         return (rawRecords || []).map(rec => {
             const facName = rec.Unit?.Facility?.facility_name || 'Unknown';
@@ -1208,6 +1189,7 @@
         });
     }   
 
+    // Build comparison charts for the selected datasets ------------------------------
     function buildCompareChart(canvasId, existingChart, records, type) {
         if (existingChart) existingChart.destroy();
         const canvas = document.getElementById(canvasId);
@@ -1388,6 +1370,7 @@
         return null;
     }
 
+    // Render comparison charts for both datasets ------------------------------
     function renderComparisonCharts() {
         document.getElementById('compareTitleA').textContent = currentDatasetName;
         document.getElementById('compareTitleB').textContent = compareDatasetName;
@@ -1400,6 +1383,7 @@
         }
     }
 
+    // Summarize records for comparison summary table ------------------------------
     function summarizeForComparison(records) {
         const recs = records || [];
         const sum = key => recs.reduce((acc, r) => acc + (r[key] != null ? Number(r[key]) || 0 : 0), 0);
@@ -1419,6 +1403,7 @@
         };
     }
 
+   // Render the comparison summary table ------------------------------ 
     function renderComparisonSummary() {
         if (!currentDataset?.records || !compareDataset?.records) return;
         const sumA = summarizeForComparison(currentDataset.records);
@@ -1465,7 +1450,7 @@
             `;
         }).join('');
     }
-
+    // Generate AI assisted comparison summary ------------------------------
     async function generateAssistedComparison() {
         const output = document.getElementById('assistedComparisonOutput');
         if (!currentDataset?.records || !compareDataset?.records) {
@@ -1490,7 +1475,7 @@
             output.innerHTML = '<p>Failed to generate AI comparison.</p>';
         }
     }
-
+    // Export comparison summary to CSV ------------------------------
     function exportComparisonCSV() {
         if (!lastCompareSummary.length) return;
         const metaLines = [

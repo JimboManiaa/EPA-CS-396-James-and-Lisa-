@@ -42,7 +42,7 @@ app.get('/', (req, res) => res.sendFile(path.join(publicPath, 'index.html')));
 app.get('/index.html', (req, res) => res.sendFile(path.join(publicPath, 'index.html')));
 app.get('/explore.html', (req, res) => res.sendFile(path.join(publicPath, 'explore.html')));
 
-// 3. API Route for unique dropdown filter options
+// API Route for unique dropdown filter options
 app.get('/api/filter-options', async (req, res) => {
   try {
     const facilities = await Facility.findAll({
@@ -99,7 +99,7 @@ app.get('/api/filter-options', async (req, res) => {
   }
 });
 
-// 4. API Route for installed datasets list (Homepage)
+// API Route for installed datasets list (Homepage)
 app.get('/api/datasets', async (req, res) => {
   try {
     const datasets = await Dataset.findAll({ limit: 10 });
@@ -119,7 +119,7 @@ app.get('/api/datasets', async (req, res) => {
   }
 });
 
-// 5. API Route to get full normalized details for a specific dataset (or all datasets)
+// API Route for dataset details (Explore page)
 app.get('/api/datasets/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -160,7 +160,7 @@ app.get('/api/datasets/:id', async (req, res) => {
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
-// API Route for Real-Unit Slider Metric Ranges
+// API Route to get metric ranges for the Explore page
 app.get('/api/metric-ranges', async (req, res) => {
   try {
     const maxRecord = await AnnualRecord.findOne({
@@ -187,7 +187,7 @@ app.get('/api/metric-ranges', async (req, res) => {
   }
 });
 
-// 6. Filterable Retrieval Route
+// Filterable Retrieval Route
 app.get('/api/retrieval-data', async (req, res) => {
   try {
     const { 
@@ -306,6 +306,7 @@ app.get('/api/retrieval-data', async (req, res) => {
 // TRACI 2.2 Routes
 const SHORT_TON_TO_KG = 907.18474;
 
+//  API Route to Fetch TRACI Factors
 app.get('/api/traci-factors', async (req, res) => {
   try {
     const factors = await TraciFactor.findAll({
@@ -318,6 +319,7 @@ app.get('/api/traci-factors', async (req, res) => {
   }
 });
 
+//  API Route to Calculate TRACI Impacts
 app.get('/api/traci-impacts', async (req, res) => {
   try {
     const { year, state, facilityId, impactCategory } = req.query;
@@ -395,7 +397,7 @@ app.get('/api/traci-impacts', async (req, res) => {
   }
 });
 
-// 7. API Route to Download a Selected Database Table as a CSV
+//  API Route to Download a Selected Database Table as a CSV
 app.get('/api/download/:tableName', async (req, res) => {
   try {
     const { tableName } = req.params;
@@ -503,7 +505,7 @@ app.get('/api/download/dataset/:id', async (req, res) => {
   }
 });
 
-// 10. API Route for AI Assisted Search (Using Google Gemini / Groq)
+//  API Route for AI Assisted Search (Using Groq)
 app.get('/api/assisted-search', async (req, res) => {
     try {
         const userPrompt = req.query.q;
@@ -611,6 +613,7 @@ If a filter is not mentioned, DO NOT include the key in the JSON.`
     }
 });
 
+// API Route to get a list of all facilities for dropdowns
 app.get('/api/facilities', async (req, res) => {
   try {
     const facilities = await Facility.findAll({
@@ -890,7 +893,6 @@ app.post('/api/assisted-comparison', async (req, res) => {
         if (!datasetA || !datasetB) {
             return res.status(400).json({ error: "Both datasets are required for comparison." });
         }
-
         const response = await groq.chat.completions.create({
             messages: [
                 {
@@ -920,7 +922,7 @@ app.post('/api/assisted-comparison', async (req, res) => {
         res.status(500).json({ error: "Failed to generate comparison." });
     }
 });
-// 8. Start server and verify database connection
+// Start server and verify database connection
 async function startServer() {
   try {
     await sequelize.authenticate();

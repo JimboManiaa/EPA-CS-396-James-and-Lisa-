@@ -62,7 +62,6 @@
 
     <p>Select a table below to download its contents as a .csv or .xlsx file</p>
     
-    <!-- Search Bar -->
      <!-- Search Bar -->
         <form role="search" id="search-form" onsubmit="return false;">
             <input type="search" id="site-search" name="q" placeholder="Type here to search..." required>
@@ -95,6 +94,7 @@
 
     let currentData = [];
 
+    // Load the database table data from the server and render it
     async function loadDatabaseTable() {
         const tableBody = document.getElementById("tableBody");
         tableBody.innerHTML = `<tr><td colspan="6" class="text-center">Loading live data from MySQL...</td></tr>`;
@@ -120,6 +120,7 @@
         }
     }
 
+    // Render rows in the table based on the provided data
     function renderRows(data) {
         const tableBody = document.getElementById("tableBody");
         tableBody.innerHTML = "";

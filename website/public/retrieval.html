@@ -117,7 +117,7 @@
                     <hr style="width: 150px;margin-left: 0; margin-right: auto;">
                     <br>
 
-                    <!-- State Filter (Rubric Section 4.1) -->
+                    <!-- State Filter -->
                     <label for="state_select">State:</label><br>
                     <select id="state_select" name="state">
                         <option value="">Select a state</option>
@@ -175,7 +175,7 @@
                 <!-- RIGHT COLUMN ===========================================-->    
                 <div class="filt_col">
 
-                    <!-- Control Technology Filter (Rubric Section 4.1) -->
+                    <!-- Control Technology Filter -->
                     <label for="control_tech_select">Control Technology:</label><br>
                     <select id="control_tech_select" name="control_tech">
                         <option value="">Select a control technology</option>
@@ -308,7 +308,7 @@
         </span>
         <button id="nextPageBtn" class="btn" style="margin-left: 10px;">Next</button>
     </div>
-    <!-- Analytical Dataset Summary & Missing-Value Banner (Rubric Section 4.1) -->
+    <!-- summary -->
     <div id="dataset-summary-banner" class="info_content" style="margin-bottom: 12px; font-size: 0.92rem;">
         <strong>Analytical Dataset Summary:</strong> Loading...
     </div>
@@ -483,6 +483,7 @@
         }
     }
 
+    // Helper function to populate a select element with options
     function populateSelect(id, items) {
         const el = document.getElementById(id);
         if (!el || !items) return;
@@ -494,7 +495,7 @@
         });
     }
 
-    // Restore reproducible filters from URL parameters (Rubric Section 4.1)
+    // Restore reproducible filters from URL parameters
     function loadFiltersFromURL() {
         const urlParams = new URLSearchParams(window.location.search);
         const setVal = (id, key) => {
@@ -521,7 +522,7 @@
         setVal('toSlider_grossLoad', 'maxGrossLoad');
     }
 
-    // Update Analytical Dataset Summary & Missing-Value Banner (Rubric Section 4.1)
+    // Update Analytical Dataset Summary & Missing-Value Banner
     function updateDatasetSummary(rows) {
         const banner = document.getElementById('dataset-summary-banner');
         if (!banner) return;
@@ -610,7 +611,7 @@
         if (so2Min && Number(so2Min) > 0) params.append('minSO2', so2Min);
         if (so2Max) params.append('maxSO2', so2Max);
 
-        // Sync active filters to URL for reproducibility (Rubric Section 4.1)
+        // Sync active filters to URL for reproducibility
         const queryString = params.toString();
         window.history.replaceState({}, '', queryString ? `${window.location.pathname}?${queryString}` : window.location.pathname);
 
@@ -638,6 +639,7 @@
         }
     }
 
+    // Render table rows based on current data and columns
     function renderRows(dataToRender, columns) {
         const tableBody = document.getElementById("tableBody");
         tableBody.innerHTML = "";
@@ -661,12 +663,14 @@
         });
     }
 
+    // Format column names for display ("facility_name" is now "Facility Name")
     function formatColumnName(column) {
         return column
             .replace(/_/g, " ")
             .replace(/\b\w/g, letter => letter.toUpperCase());
     }
 
+    // Handle sorting logic when a column header is clicked
     function handleSort(column) {
         if (sortCol === column) {
             if (sortOrder === 'asc') sortOrder = 'desc';
@@ -679,6 +683,7 @@
         renderSortedData();
     }
 
+    // Render table headers with sorting indicators
     function renderHeaders(columns) {
         const tableHead = document.getElementById("tableHead");
         tableHead.innerHTML = "";
@@ -702,6 +707,7 @@
         tableHead.appendChild(headerRow);
     }
 
+    // Main function to render sorted and filtered data with pagination
     function renderSortedData() {
         if (!currentData || currentData.length === 0) {
             document.getElementById("pagination-controls").style.display = "none";
@@ -778,6 +784,7 @@
         document.getElementById("nextPageBtn").disabled = currentPage === totalPages;
     }
     
+    // Initialize sliders with bounds from the server
     async function initializeSliders() {
     try {
         const res = await fetch('/api/metric-ranges');
@@ -951,7 +958,7 @@
                 });
             }
 
-            // convert to csv with reproducibility metadata (Rubric Section 7)
+            // convert to csv with reproducibility metadata
             const columns = Object.keys(dataToDownload[0]);
             const metaLines = [
                 `# Analysis Date,${new Date().toISOString()}`,
@@ -961,7 +968,7 @@
                 `# Exported Records,${dataToDownload.length}`,
                 ""
             ];
-            let csvContent = metaLines.join("\n") + columns.join(",") + "\n"; // Headers
+            let csvContent = metaLines.join("\n") + columns.join(",") + "\n"; 
 
             dataToDownload.forEach(row => {
                 let rowArray = columns.map(col => {

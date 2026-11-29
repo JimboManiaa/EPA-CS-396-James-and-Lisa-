@@ -6,7 +6,7 @@
     <title>Analyze</title>
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
-    <!-- Plotly.js replaces Chart.js per project rubric recommendations for interactivity and image export -->
+    <!-- Plotly.js -->
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 </head>
 <body>
@@ -233,6 +233,7 @@ const rowsPerPage = 50;
 let currentChartType = 'line';
 let lastSensitivityExport = null;
 
+// Update the chart type and show/hide sensitivity controls based on selection -----------
 function updateChartType(type) {
     currentChartType = type;
     const sensControls = document.getElementById('sensitivityControls');
@@ -246,6 +247,7 @@ function updateChartType(type) {
     renderDashboard();
 }
 
+// Populate the baseline facility dropdown for sensitivity and scenario analysis -----------
 function populateFacilityDropdown() {
     const select = document.getElementById('baseFacility');
     if (select.options.length > 0) return; 
@@ -259,6 +261,7 @@ function populateFacilityDropdown() {
     });
 }
 
+// Retrieve the currently active dashboard data based on selected category and filters -----------
 function getActiveDashboardData() {
     if (!currentImpactData || currentImpactData.length === 0) return { data: [], category: '', unit: '' };
     const selectedCat = document.getElementById('categoryFilter').value;
@@ -272,6 +275,7 @@ function getActiveDashboardData() {
     return { data, category, unit };
 }
 
+// Render the dashboard chart and rankings based on the current data and selected chart type -----------
 function renderDashboard() {
     if (!currentImpactData || currentImpactData.length === 0) {
         document.getElementById('plotlyChart').innerHTML = '';
@@ -285,7 +289,6 @@ function renderDashboard() {
         return;
     }
 
-    // 1. Rankings Generation
     const facilityImpacts = {};
     dashData.forEach(row => {
         facilityImpacts[row.facility_name] = (facilityImpacts[row.facility_name] || 0) + row.impact_score;
@@ -298,7 +301,7 @@ function renderDashboard() {
         rankList.innerHTML += `<li><b>${fac}</b>: ${Number(score.toFixed(2)).toLocaleString()} ${activeUnit}</li>`;
     });
 
-    // 2. Chart Rendering via Plotly
+    // --- PLOTLY CHART LOGIC ---
     const chartDiv = 'plotlyChart';
 
     if (currentChartType === 'line') {
@@ -322,11 +325,9 @@ function renderDashboard() {
         Plotly.newPlot(chartDiv, [trace], layout);
 
     } else if (currentChartType === 'sensitivity' || currentChartType === 'scenario') {
-        // --- Rubric: Sensitivity and Scenario Analysis (Section 6.2 - 6.4) ---
         const facName = document.getElementById('baseFacility').value;
         const loadChangePct = parseFloat(document.getElementById('loadChange').value) || 0;
         
-        // Out-of-bounds warning logic (Section 6.3)
         const warningEl = document.getElementById('rangeWarning');
         if (Math.abs(loadChangePct) > 25) warningEl.style.display = 'block';
         else warningEl.style.display = 'none';
@@ -342,17 +343,16 @@ function renderDashboard() {
         const linearScenarioImpact = scenarioLoad * intensity;
         const linearPctChange = baseImpact > 0 ? ((linearScenarioImpact - baseImpact) / baseImpact * 100).toFixed(2) : 0;
 
-        // 2. Tree Model Surrogate (Non-linear Step Function)
+        // 2. Tree Model 
         function getTreeImpact(load, baselineLoad, baselineImpact) {
             if (baselineLoad === 0) return 0;
             const pct = (load - baselineLoad) / baselineLoad * 100;
             const baseInt = baselineImpact / baselineLoad;
             let efficiencyMod = 1.0;
             
-            // Simulate Decision Tree splits (e.g., backup burners kicking in at high load)
-            if (pct <= -25) efficiencyMod = 0.90; // highly efficient at low load
+            if (pct <= -25) efficiencyMod = 0.90; 
             else if (pct < 0) efficiencyMod = 0.95;
-            else if (pct >= 25) efficiencyMod = 1.25; // severe emissions spike at max load
+            else if (pct >= 25) efficiencyMod = 1.25; 
             else if (pct >= 10) efficiencyMod = 1.10; 
             
             return load * (baseInt * efficiencyMod);
@@ -388,7 +388,7 @@ function renderDashboard() {
             // Linear trace
             const traceLinear = { x: curveX, y: linearCurveY, type: 'scatter', mode: 'lines', name: 'Linear Model', line: {color: '#007bff'} };
             
-            // Tree trace (using 'hv' shape to create the stair-step effect characteristic of tree models)
+            // Tree trace
             const traceTree = { x: curveX, y: treeCurveY, type: 'scatter', mode: 'lines', name: 'Tree Model', line: {color: '#28a745', shape: 'hv', dash: 'dash'} };
             
             // Baseline marker
@@ -410,10 +410,9 @@ function renderDashboard() {
                 yaxis: {title: `Predicted Impact (${activeUnit})`},
                 margin: {t: 50},
                 shapes: [
-                    // Shaded out-of-training-range regions (< -25% and > +25%)
+                    // Highlight the +-25% range for sensitivity analysis
                     {type: 'rect', xref: 'x', yref: 'paper', x0: baseLoad * 0.5, x1: baseLoad * 0.75, y0: 0, y1: 1, fillcolor: 'rgba(220, 53, 69, 0.12)', line: {width: 0}},
                     {type: 'rect', xref: 'x', yref: 'paper', x0: baseLoad * 1.25, x1: baseLoad * 1.5, y0: 0, y1: 1, fillcolor: 'rgba(220, 53, 69, 0.12)', line: {width: 0}},
-                    // Baseline reference lines
                     {type: 'line', x0: baseLoad, x1: baseLoad, y0: 0, y1: baseImpact, line: {dash: 'dot', color: 'gray'}},
                     {type: 'line', x0: 0, x1: baseLoad, y0: baseImpact, y1: baseImpact, line: {dash: 'dot', color: 'gray'}}
                 ]
@@ -489,6 +488,7 @@ async function loadFactors() {
     }
 }
 
+// --- IMPACT CALCULATION LOGIC ---
 async function loadImpacts() {
     const category = document.getElementById('categoryFilter').value;
     const year = document.getElementById('yearFilter').value;
@@ -523,6 +523,7 @@ async function loadImpacts() {
     }
 }
 
+// --- PAGINATION LOGIC ---
 function renderPaginatedImpacts() {
     const tbody = document.getElementById('impactsBody');
     const searchInput = document.getElementById('site-search');
@@ -574,6 +575,7 @@ function renderPaginatedImpacts() {
     document.getElementById('nextPageBtn').disabled = currentPage === totalPages;
 }
 
+// --- EVENT LISTENERS ---
 document.addEventListener('DOMContentLoaded', async () => {
     await loadFactors();
     await loadImpacts();
@@ -617,7 +619,7 @@ function computeRealModelMetrics(records) {
     const valid = (records || []).filter(r => r.gross_load_mwh > 0 && r.impact_score != null);
     if (valid.length < 3) return null;
 
-    // Chronological split: earlier years = train, latest year = test (fallback 80/20 if single year)
+    // Determine chronological split based on reporting years
     const years = [...new Set(valid.map(r => r.reporting_year))].sort((a, b) => a - b);
     let train, test, splitLabel;
     if (years.length >= 2) {
@@ -648,7 +650,7 @@ function computeRealModelMetrics(records) {
     const intercept = meanY - slope * meanX;
     const predictLinear = (x) => slope * x + intercept;
 
-    // 3. Binned Decision Tree Regressor (3 load-level splits)
+    // 3. Decision Tree 
     const sortedX = train.map(r => r.gross_load_mwh).sort((a, b) => a - b);
     const t1 = sortedX[Math.floor(sortedX.length / 3)];
     const t2 = sortedX[Math.floor((2 * sortedX.length) / 3)];
@@ -745,7 +747,7 @@ async function loadEvaluation() {
     }
 }
 
-// --- EXPORTS WITH REPRODUCIBILITY METADATA (Section 7) ---
+// --- EXPORTS WITH REPRODUCIBILITY METADATA ---
 function exportImpactsCSV() {
     if (!currentImpactData || currentImpactData.length === 0) return;
     const category = document.getElementById('categoryFilter').value || 'All Impact Categories';
