@@ -127,8 +127,7 @@ app.get('/api/datasets/:id', async (req, res) => {
     // Support "* All Uploaded Data" from the Explore wireframe
     if (id === 'all') {
       const records = await AnnualRecord.findAll({
-        include: [{ model: Unit, include: [Facility] }],
-        limit: 5000
+        include: [{ model: Unit, include: [Facility] }]
       });
       return res.json({ records });
     }

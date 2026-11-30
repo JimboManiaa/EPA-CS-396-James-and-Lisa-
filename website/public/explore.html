@@ -511,26 +511,28 @@
     });
 
     // Render line chart functionality -------------------------------
+// Render line chart functionality -------------------------------
     function renderLineChart(records) {
         const ctx = document.getElementById('datasetChart').getContext('2d');
 
-        const labels = records.map(r => r.reporting_year);
-        const emissionsData = records.map(r => (r.co2_mass != null && !isNaN(Number(r.co2_mass))) ? Number(r.co2_mass) : null);
-        const grossLoadData = records.map(r => (r.gross_load != null && !isNaN(Number(r.gross_load))) ? Number(r.gross_load) : null);
-
-        // Calculate CO2 intensity
-        const intensityData = records.map( r => {
-            if (r.co2_mass == null || r.gross_load == null) return null;
-            const co2 = Number(r.co2_mass);
-            const load = Number(r.gross_load);
-            return (!isNaN(co2) && !isNaN(load) && load > 0) ? Number((co2 / load).toFixed(4)) : null;
-
-
-
-
+        // Aggregate records by reporting year
+        const byYear = {};
+        records.forEach(r => {
+            const yr = r.reporting_year;
+            if (!yr) return;
+            if (!byYear[yr]) byYear[yr] = { co2: 0, load: 0 };
+            if (r.co2_mass != null && !isNaN(Number(r.co2_mass))) byYear[yr].co2 += Number(r.co2_mass);
+            if (r.gross_load != null && !isNaN(Number(r.gross_load))) byYear[yr].load += Number(r.gross_load);
         });
 
+        const labels = Object.keys(byYear).sort((a, b) => Number(a) - Number(b));
+        const emissionsData = labels.map(y => byYear[y].co2);
+        const grossLoadData = labels.map(y => byYear[y].load);
 
+        // Calculate CO2 intensity
+        const intensityData = labels.map(y =>
+            byYear[y].load > 0 ? Number((byYear[y].co2 / byYear[y].load).toFixed(4)) : null
+        );
 
         myChart = new Chart(ctx, {
             type: 'line',
@@ -587,7 +589,7 @@
                         type: 'linear',
                         display: true,
                         position: 'right',
-                        title: {display: true, text: 'CO2 Intensity (tons/MWh)'},
+                        title: { display: true, text: 'CO2 Intensity (tons/MWh)' },
                         grid: { drawOnChartArea: false }
                     }
                 }
@@ -1190,6 +1192,7 @@
     }   
 
     // Build comparison charts for the selected datasets ------------------------------
+// Build comparison charts for the selected datasets ------------------------------
     function buildCompareChart(canvasId, existingChart, records, type) {
         if (existingChart) existingChart.destroy();
         const canvas = document.getElementById(canvasId);
@@ -1197,13 +1200,24 @@
         const ctx = canvas.getContext('2d');
 
         if (type === 'line') {
+            const byYear = {};
+            records.forEach(r => {
+                const yr = r.reporting_year;
+                if (!yr) return;
+                if (!byYear[yr]) byYear[yr] = { co2: 0, load: 0 };
+                if (r.co2_mass != null && !isNaN(Number(r.co2_mass))) byYear[yr].co2 += Number(r.co2_mass);
+                if (r.gross_load != null && !isNaN(Number(r.gross_load))) byYear[yr].load += Number(r.gross_load);
+            });
+
+            const labels = Object.keys(byYear).sort((a, b) => Number(a) - Number(b));
+
             return new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: records.map(r => r.reporting_year),
+                    labels: labels,
                     datasets: [
-                        { label: 'CO2 (tons)', data: records.map(r => (r.co2_mass != null && !isNaN(Number(r.co2_mass))) ? Number(r.co2_mass) : null), borderColor: '#989898', yAxisID: 'y', tension: 0.1 },
-                        { label: 'Gross Load (MWh)', data: records.map(r => (r.gross_load != null && !isNaN(Number(r.gross_load))) ? Number(r.gross_load) : null), borderColor: '#005FA3', yAxisID: 'y1', tension: 0.1 }
+                        { label: 'CO2 (tons)', data: labels.map(y => byYear[y].co2), borderColor: '#989898', yAxisID: 'y', tension: 0.1 },
+                        { label: 'Gross Load (MWh)', data: labels.map(y => byYear[y].load), borderColor: '#005FA3', yAxisID: 'y1', tension: 0.1 }
                     ]
                 },
                 options: {
